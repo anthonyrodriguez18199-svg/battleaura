@@ -1,0 +1,678 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AURA BATTLE</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@400;600;800;900&family=Space+Mono:wght@400;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#0a0a0f;
+    --bg-alt:#131320;
+    --panel:#181826;
+    --magenta:#c026f5;
+    --cyan:#22e7e0;
+    --gold:#ffc857;
+    --text:#f5f3fa;
+    --text-dim:#8b8798;
+    --line:#26243a;
+  }
+  *{box-sizing:border-box; margin:0; padding:0;}
+  html,body{
+    background:var(--bg);
+    color:var(--text);
+    font-family:'Inter',sans-serif;
+    min-height:100vh;
+    overflow-x:hidden;
+  }
+  body{
+    background-image:
+      radial-gradient(circle at 15% 20%, rgba(192,38,245,0.10), transparent 40%),
+      radial-gradient(circle at 85% 75%, rgba(34,231,224,0.10), transparent 40%);
+  }
+
+  .stage{
+    max-width:980px;
+    margin:0 auto;
+    padding:28px 20px 60px;
+    min-height:100vh;
+    display:flex;
+    flex-direction:column;
+  }
+
+  header{
+    display:flex;
+    align-items:center;
+    justify-content:space-between;
+    margin-bottom:28px;
+  }
+  .logo{
+    font-family:'Unbounded',sans-serif;
+    font-weight:900;
+    font-size:20px;
+    letter-spacing:0.5px;
+    display:flex;
+    align-items:center;
+    gap:8px;
+  }
+  .logo span{
+    background:linear-gradient(120deg,var(--magenta),var(--cyan));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+  .badge{
+    font-family:'Space Mono',monospace;
+    font-size:11px;
+    color:var(--text-dim);
+    border:1px solid var(--line);
+    padding:5px 10px;
+    border-radius:100px;
+    letter-spacing:0.5px;
+  }
+
+  .hero{
+    text-align:center;
+    margin-bottom:8px;
+  }
+  .hero h1{
+    font-family:'Unbounded',sans-serif;
+    font-weight:800;
+    font-size:clamp(28px,5vw,44px);
+    line-height:1.05;
+    letter-spacing:-0.5px;
+  }
+  .hero p{
+    color:var(--text-dim);
+    font-size:14px;
+    margin-top:10px;
+    max-width:460px;
+    margin-left:auto;
+    margin-right:auto;
+  }
+
+  .timerwrap{
+    display:flex;
+    justify-content:center;
+    align-items:center;
+    gap:14px;
+    margin:26px 0 18px;
+    font-family:'Space Mono',monospace;
+  }
+  .timebar{
+    width:min(520px,90%);
+    height:6px;
+    background:var(--line);
+    border-radius:100px;
+    overflow:hidden;
+    position:relative;
+  }
+  .timebar-fill{
+    height:100%;
+    width:100%;
+    background:linear-gradient(90deg,var(--cyan),var(--magenta));
+    transform-origin:left;
+    transition:transform 0.1s linear;
+  }
+  .timenum{
+    font-size:15px;
+    color:var(--text-dim);
+    min-width:40px;
+    text-align:right;
+  }
+
+  .arena{
+    display:grid;
+    grid-template-columns:1fr auto 1fr;
+    gap:18px;
+    align-items:center;
+  }
+  @media (max-width:640px){
+    .arena{grid-template-columns:1fr; gap:26px;}
+    .vs-col{order:2; transform:rotate(90deg); margin:6px 0;}
+    .fighter.you{order:1;}
+    .fighter.rival{order:3;}
+  }
+
+  .fighter{
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:20px;
+    padding:18px;
+    position:relative;
+  }
+  .fighter-head{
+    display:flex;
+    justify-content:space-between;
+    align-items:baseline;
+    margin-bottom:12px;
+  }
+  .fighter-name{
+    font-family:'Unbounded',sans-serif;
+    font-weight:600;
+    font-size:13px;
+    letter-spacing:0.5px;
+    text-transform:uppercase;
+  }
+  .fighter.you .fighter-name{color:var(--magenta);}
+  .fighter.rival .fighter-name{color:var(--cyan);}
+  .fighter-score{
+    font-family:'Space Mono',monospace;
+    font-weight:700;
+    font-size:20px;
+  }
+
+  .ringwrap{
+    position:relative;
+    width:100%;
+    aspect-ratio:4/3;
+    border-radius:14px;
+    overflow:hidden;
+    background:#000;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+  }
+  .ringwrap video{
+    width:100%;
+    height:100%;
+    object-fit:cover;
+  }
+  #localVideo{ transform:scaleX(-1); }
+  .placeholder{
+    width:100%;
+    height:100%;
+    display:flex;
+    align-items:center;
+    justify-content:center;
+    background:radial-gradient(circle at 50% 40%, #1c1c30, #0d0d16);
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    text-align:center;
+    padding:16px;
+  }
+
+  .aura-ring{
+    position:absolute;
+    inset:0;
+    pointer-events:none;
+    border-radius:14px;
+    box-shadow: inset 0 0 0 2px var(--ring-color, var(--magenta));
+    opacity:0.4;
+    transition:box-shadow 0.12s ease, opacity 0.12s ease;
+  }
+  .fighter.you .aura-ring{ --ring-color:var(--magenta); }
+  .fighter.rival .aura-ring{ --ring-color:var(--cyan); }
+
+  .meter{
+    margin-top:12px;
+    height:10px;
+    background:var(--bg-alt);
+    border-radius:100px;
+    overflow:hidden;
+    border:1px solid var(--line);
+  }
+  .meter-fill{
+    height:100%;
+    width:0%;
+    border-radius:100px;
+    transition:width 0.15s ease;
+  }
+  .fighter.you .meter-fill{ background:linear-gradient(90deg,#7c1fb0,var(--magenta)); }
+  .fighter.rival .meter-fill{ background:linear-gradient(90deg,#0f8f8a,var(--cyan)); }
+
+  .vs-col{
+    font-family:'Unbounded',sans-serif;
+    font-weight:900;
+    font-size:22px;
+    color:var(--text-dim);
+    text-align:center;
+  }
+
+  .controls{
+    display:flex;
+    flex-direction:column;
+    align-items:center;
+    gap:14px;
+    margin-top:32px;
+  }
+  .btn-row{ display:flex; gap:10px; }
+  button{
+    font-family:'Unbounded',sans-serif;
+    font-weight:700;
+    font-size:14px;
+    letter-spacing:0.3px;
+    color:#0a0a0f;
+    background:linear-gradient(120deg,var(--gold),#ff9b57);
+    border:none;
+    padding:15px 34px;
+    border-radius:100px;
+    cursor:pointer;
+    box-shadow:0 8px 24px -8px rgba(255,200,87,0.5);
+  }
+  button:disabled{ opacity:0.4; cursor:default; box-shadow:none; }
+  button.ghost{
+    background:transparent;
+    color:var(--text);
+    border:1px solid var(--line);
+    box-shadow:none;
+  }
+  button.danger{
+    background:transparent;
+    color:#ff6b6b;
+    border:1px solid #4a2226;
+    box-shadow:none;
+    font-size:12px;
+    padding:10px 18px;
+  }
+  .status-line{
+    font-family:'Space Mono',monospace;
+    font-size:12px;
+    color:var(--text-dim);
+    min-height:18px;
+    text-align:center;
+  }
+
+  .countdown-overlay, .verdict{
+    position:fixed; inset:0;
+    background:rgba(10,10,15,0.9);
+    display:flex; align-items:center; justify-content:center;
+    z-index:20; visibility:hidden; opacity:0;
+    transition:opacity 0.2s ease;
+    padding:20px;
+  }
+  .countdown-overlay.show, .verdict.show{ visibility:visible; opacity:1; }
+  .countdown-num{
+    font-family:'Unbounded',sans-serif;
+    font-weight:900;
+    font-size:120px;
+    background:linear-gradient(120deg,var(--magenta),var(--cyan));
+    -webkit-background-clip:text;
+    background-clip:text;
+    color:transparent;
+  }
+
+  .verdict-card{ text-align:center; max-width:420px; }
+  .verdict-eyebrow{
+    font-family:'Space Mono',monospace;
+    font-size:12px; color:var(--text-dim);
+    letter-spacing:2px; text-transform:uppercase;
+  }
+  .verdict-winner{
+    font-family:'Unbounded',sans-serif;
+    font-weight:900;
+    font-size:clamp(32px,7vw,52px);
+    margin:10px 0 18px;
+  }
+  .verdict-winner.win{ color:var(--gold); }
+  .verdict-scores{
+    display:flex; justify-content:center; gap:36px;
+    margin-bottom:24px; font-family:'Space Mono',monospace;
+  }
+  .vscore-block .label{ font-size:11px; color:var(--text-dim); }
+  .vscore-block .num{ font-size:26px; font-weight:700; }
+  .vscore-block.you .num{ color:var(--magenta); }
+  .vscore-block.rival .num{ color:var(--cyan); }
+  .vscore-block .sub{ font-size:10px; color:var(--text-dim); margin-top:4px; }
+
+  .note{
+    margin-top:36px; font-size:12px; color:var(--text-dim);
+    text-align:center; max-width:540px;
+    margin-left:auto; margin-right:auto; line-height:1.6;
+  }
+</style>
+</head>
+<body>
+
+<div class="stage">
+  <header>
+    <div class="logo">AURA <span>BATTLE</span></div>
+    <div class="badge" id="connBadge">DESCONECTADO</div>
+  </header>
+
+  <div class="hero">
+    <h1>¿Quién tiene más aura?</h1>
+    <p>Treinta segundos. Poses, caras, movimiento. El medidor de aura está activo.</p>
+  </div>
+
+  <div class="timerwrap">
+    <div class="timebar"><div class="timebar-fill" id="timebarFill"></div></div>
+    <div class="timenum" id="timenum">30s</div>
+  </div>
+
+  <div class="arena">
+    <div class="fighter you">
+      <div class="fighter-head">
+        <div class="fighter-name">Vos</div>
+        <div class="fighter-score" id="youScoreLive">0</div>
+      </div>
+      <div class="ringwrap">
+        <video id="localVideo" autoplay playsinline muted></video>
+        <div class="aura-ring" id="youRing"></div>
+      </div>
+      <div class="meter"><div class="meter-fill" id="youMeter"></div></div>
+    </div>
+
+    <div class="vs-col">VS</div>
+
+    <div class="fighter rival">
+      <div class="fighter-head">
+        <div class="fighter-name">Rival</div>
+        <div class="fighter-score" id="rivalScoreLive">0</div>
+      </div>
+      <div class="ringwrap">
+        <video id="remoteVideo" autoplay playsinline></video>
+        <div class="placeholder" id="rivalPlaceholder">Esperando rival...</div>
+        <div class="aura-ring" id="rivalRing"></div>
+      </div>
+      <div class="meter"><div class="meter-fill" id="rivalMeter"></div></div>
+    </div>
+  </div>
+
+  <div class="controls">
+    <div class="btn-row">
+      <button id="startBtn">Activar cámara</button>
+      <button class="danger" id="reportBtn" style="display:none;">Reportar rival</button>
+    </div>
+    <div class="status-line" id="statusLine"></div>
+  </div>
+
+  <p class="note">
+    Este puntaje no te lo asignás vos mismo: cada jugador mide el movimiento del video del rival y ese valor —enviado en vivo por el canal de datos WebRTC— es el que finalmente cuenta como tu puntaje. Es una forma simple de evitar que alguien se autoasigne un puntaje inflado. El botón "Reportar" es un stub: en producción llamaría a un servicio real de moderación y cortaría/bloquearía la sala.
+  </p>
+</div>
+
+<div class="countdown-overlay" id="countdownOverlay">
+  <div class="countdown-num" id="countdownNum">3</div>
+</div>
+
+<div class="verdict" id="verdict">
+  <div class="verdict-card">
+    <div class="verdict-eyebrow">Veredicto</div>
+    <div class="verdict-winner" id="verdictWinner">—</div>
+    <div class="verdict-scores">
+      <div class="vscore-block you">
+        <div class="label">VOS</div>
+        <div class="num" id="finalYou">0</div>
+        <div class="sub">juzgado por el rival</div>
+      </div>
+      <div class="vscore-block rival">
+        <div class="label">RIVAL</div>
+        <div class="num" id="finalRival">0</div>
+        <div class="sub">juzgado por vos</div>
+      </div>
+    </div>
+    <button id="rematchBtn">Revancha</button>
+    <div style="height:10px"></div>
+    <button class="ghost" id="closeBtn">Cerrar</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  // ---- config ----
+  const WS_URL = (location.protocol === 'https:' ? 'wss://' : 'ws://') + location.host;
+  const ROUND_MS = 30000;
+  const TICK_MS = 150;
+  const STUN = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }] };
+
+  // ---- dom ----
+  const localVideo = document.getElementById('localVideo');
+  const remoteVideo = document.getElementById('remoteVideo');
+  const rivalPlaceholder = document.getElementById('rivalPlaceholder');
+  const startBtn = document.getElementById('startBtn');
+  const reportBtn = document.getElementById('reportBtn');
+  const statusLine = document.getElementById('statusLine');
+  const connBadge = document.getElementById('connBadge');
+  const timebarFill = document.getElementById('timebarFill');
+  const timenum = document.getElementById('timenum');
+  const youScoreLive = document.getElementById('youScoreLive');
+  const rivalScoreLive = document.getElementById('rivalScoreLive');
+  const youMeter = document.getElementById('youMeter');
+  const rivalMeter = document.getElementById('rivalMeter');
+  const youRing = document.getElementById('youRing');
+  const rivalRing = document.getElementById('rivalRing');
+  const countdownOverlay = document.getElementById('countdownOverlay');
+  const countdownNum = document.getElementById('countdownNum');
+  const verdict = document.getElementById('verdict');
+  const verdictWinner = document.getElementById('verdictWinner');
+  const finalYou = document.getElementById('finalYou');
+  const finalRival = document.getElementById('finalRival');
+  const rematchBtn = document.getElementById('rematchBtn');
+  const closeBtn = document.getElementById('closeBtn');
+
+  // ---- state ----
+  let ws, pc, dataChannel;
+  let localStream;
+  let role = null; // 'offerer' | 'answerer'
+  let canvas, ctx, prevFrame = null;
+  let myScoreOfRival = 0;   // lo que YO mido del rival (se lo mando a él)
+  let rivalScoreOfMe = 0;   // lo que el RIVAL me manda sobre mí (mi puntaje oficial)
+  let running = false;
+  let tickTimer = null;
+
+  canvas = document.createElement('canvas');
+  canvas.width = 64; canvas.height = 48;
+  ctx = canvas.getContext('2d', { willReadFrequently: true });
+
+  function setStatus(t){ statusLine.textContent = t; }
+  function setBadge(t){ connBadge.textContent = t; }
+
+  // ---- señalización ----
+  function connectSignaling(){
+    ws = new WebSocket(WS_URL);
+    ws.onopen = () => setBadge('BUSCANDO RIVAL');
+    ws.onclose = () => setBadge('DESCONECTADO');
+    ws.onmessage = async (ev) => {
+      const msg = JSON.parse(ev.data);
+      switch(msg.type){
+        case 'waiting':
+          setStatus('Esperando a que se conecte un rival...');
+          break;
+        case 'matched':
+          role = msg.role;
+          setBadge('RIVAL ENCONTRADO');
+          rivalPlaceholder.style.display = 'none';
+          await setupPeerConnection();
+          ws.send(JSON.stringify({ type:'ready' }));
+          break;
+        case 'offer':
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          const answer = await pc.createAnswer();
+          await pc.setLocalDescription(answer);
+          ws.send(JSON.stringify({ type:'answer', sdp: answer }));
+          break;
+        case 'answer':
+          await pc.setRemoteDescription(new RTCSessionDescription(msg.sdp));
+          break;
+        case 'ice':
+          if (msg.candidate) { try { await pc.addIceCandidate(msg.candidate); } catch(e){} }
+          break;
+        case 'start':
+          scheduleRound(msg.startAt);
+          break;
+        case 'tick':
+          // el rival me informa cuánto movimiento midió de MÍ
+          rivalScoreOfMe += msg.value;
+          youScoreLive.textContent = Math.round(rivalScoreOfMe);
+          youMeter.style.width = Math.min(100, (rivalScoreOfMe/(ROUND_MS/TICK_MS*3))*100) + '%';
+          youRing.style.opacity = 0.4 + Math.min(0.6, msg.value/6);
+          youRing.style.boxShadow = 'inset 0 0 0 ' + (2+msg.value) + 'px var(--magenta)';
+          break;
+        case 'report':
+          setStatus('El rival reportó esta partida.');
+          endRoundEarly();
+          break;
+        case 'opponent-left':
+          setStatus('El rival se desconectó.');
+          setBadge('DESCONECTADO');
+          rivalPlaceholder.style.display = 'flex';
+          rivalPlaceholder.textContent = 'El rival se fue.';
+          break;
+      }
+    };
+  }
+
+  async function setupPeerConnection(){
+    pc = new RTCPeerConnection(STUN);
+
+    localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
+
+    pc.ontrack = (ev) => { remoteVideo.srcObject = ev.streams[0]; };
+
+    pc.onicecandidate = (ev) => {
+      if (ev.candidate) ws.send(JSON.stringify({ type:'ice', candidate: ev.candidate }));
+    };
+
+    if (role === 'offerer'){
+      dataChannel = pc.createDataChannel('aura');
+      wireDataChannel();
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      ws.send(JSON.stringify({ type:'offer', sdp: offer }));
+    } else {
+      pc.ondatachannel = (ev) => { dataChannel = ev.channel; wireDataChannel(); };
+    }
+  }
+
+  function wireDataChannel(){
+    dataChannel.onopen = () => setStatus('Conectado cámara a cámara. ¡Activá la batalla!');
+    dataChannel.onmessage = (ev) => {
+      const msg = JSON.parse(ev.data);
+      if (msg.type === 'score-final'){
+        finalRival.textContent = Math.round(myScoreOfRival);
+        finalYou.textContent = Math.round(msg.value);
+        showVerdict(msg.value, myScoreOfRival);
+      }
+    };
+  }
+
+  // ---- cámara local ----
+  async function initCamera(){
+    setStatus('Pidiendo acceso a la cámara...');
+    localStream = await navigator.mediaDevices.getUserMedia({ video:{ width:320, height:240 }, audio:false });
+    localVideo.srcObject = localStream;
+    setStatus('Cámara lista. Conectando con el servidor...');
+    connectSignaling();
+    startBtn.textContent = 'Esperando rival...';
+    startBtn.disabled = true;
+    reportBtn.style.display = 'inline-block';
+  }
+
+  // ---- medición de movimiento sobre el video REMOTO (juzgo al rival) ----
+  function sampleMotion(videoEl){
+    if (!videoEl.videoWidth) return 0;
+    ctx.drawImage(videoEl, 0, 0, canvas.width, canvas.height);
+    const frame = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+    if (!prevFrame){ prevFrame = frame; return 0; }
+    let diff = 0;
+    for (let i=0; i<frame.length; i+=16){ diff += Math.abs(frame[i]-prevFrame[i]); }
+    prevFrame = frame;
+    return Math.min(6, diff/4200);
+  }
+
+  // ---- ronda ----
+  function scheduleRound(startAt){
+    const wait = Math.max(0, startAt - Date.now() - 3000);
+    setTimeout(()=>{
+      startCountdown(()=> runRound());
+    }, wait);
+  }
+
+  function startCountdown(cb){
+    let n = 3;
+    countdownOverlay.classList.add('show');
+    countdownNum.textContent = n;
+    const iv = setInterval(()=>{
+      n -= 1;
+      if (n<=0){ clearInterval(iv); countdownOverlay.classList.remove('show'); cb(); }
+      else { countdownNum.textContent = n; }
+    }, 900);
+  }
+
+  function resetArena(){
+    myScoreOfRival = 0; rivalScoreOfMe = 0; prevFrame = null;
+    youScoreLive.textContent = '0'; rivalScoreLive.textContent = '0';
+    youMeter.style.width = '0%'; rivalMeter.style.width = '0%';
+    timebarFill.style.transform = 'scaleX(1)';
+    timenum.textContent = '30s';
+  }
+
+  function runRound(){
+    running = true;
+    resetArena();
+    const start = Date.now();
+    setStatus('¡Mostrá tu aura!');
+
+    tickTimer = setInterval(()=>{
+      const elapsed = Date.now() - start;
+      const remainingRatio = Math.max(0, 1 - elapsed/ROUND_MS);
+      timebarFill.style.transform = 'scaleX(' + remainingRatio + ')';
+      timenum.textContent = Math.max(0, Math.ceil((ROUND_MS-elapsed)/1000)) + 's';
+
+      const motion = sampleMotion(remoteVideo); // mido AL RIVAL
+      myScoreOfRival += motion;
+      rivalScoreLive.textContent = Math.round(myScoreOfRival);
+      rivalMeter.style.width = Math.min(100,(myScoreOfRival/(ROUND_MS/TICK_MS*3))*100) + '%';
+      rivalRing.style.opacity = 0.4 + Math.min(0.6, motion/6);
+      rivalRing.style.boxShadow = 'inset 0 0 0 ' + (2+motion) + 'px var(--cyan)';
+
+      if (dataChannel && dataChannel.readyState === 'open'){
+        dataChannel.send(JSON.stringify({ type:'tick', value: motion }));
+      }
+
+      if (elapsed >= ROUND_MS){
+        clearInterval(tickTimer);
+        running = false;
+        if (dataChannel && dataChannel.readyState === 'open'){
+          dataChannel.send(JSON.stringify({ type:'score-final', value: myScoreOfRival }));
+        }
+        setStatus('Esperando el veredicto final del rival...');
+      }
+    }, TICK_MS);
+  }
+
+  function endRoundEarly(){
+    if (tickTimer) clearInterval(tickTimer);
+    running = false;
+  }
+
+  function showVerdict(scoreForMe, scoreForRival){
+    const me = Math.round(scoreForMe), riv = Math.round(scoreForRival);
+    if (me > riv){ verdictWinner.textContent = '¡GANASTE!'; verdictWinner.className='verdict-winner win'; }
+    else if (riv > me){ verdictWinner.textContent = 'Perdiste esta'; verdictWinner.className='verdict-winner'; }
+    else { verdictWinner.textContent = 'Empate de aura'; verdictWinner.className='verdict-winner'; }
+    verdict.classList.add('show');
+  }
+
+  // ---- controles ----
+  startBtn.addEventListener('click', async ()=>{
+    if (!localStream){ await initCamera(); return; }
+  });
+
+  reportBtn.addEventListener('click', ()=>{
+    if (ws && ws.readyState === WebSocket.OPEN){
+      ws.send(JSON.stringify({ type:'report' }));
+    }
+    setStatus('Reportaste esta partida.');
+    endRoundEarly();
+  });
+
+  rematchBtn.addEventListener('click', ()=>{
+    verdict.classList.remove('show');
+    if (ws && ws.readyState === WebSocket.OPEN){
+      ws.send(JSON.stringify({ type:'ready' }));
+      setStatus('Esperando que el rival también quiera revancha...');
+    }
+  });
+
+  closeBtn.addEventListener('click', ()=> verdict.classList.remove('show'));
+
+  setStatus('Presioná "Activar cámara" para buscar rival.');
+})();
+</script>
+
+</body>
+</html>

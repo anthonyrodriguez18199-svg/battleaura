@@ -1,0 +1,12 @@
+{
+  "name": "aura-battle-server",
+  "version": "1.0.0",
+  "description": "Servidor de matchmaking y señalización WebRTC para Aura Battle",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "ws": "^8.16.0"
+  }
+}
